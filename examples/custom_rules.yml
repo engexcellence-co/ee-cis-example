@@ -1,0 +1,41 @@
+---
+# House rules added from variables, with no change to the role. Each one
+# is audited, scored, reported and (for these kinds) fixed like a built-in
+# rule, and gets its own switch: EE.1 is eecis_rule_EE_1.
+#
+#   ansible-playbook -i inventory site.yml -e @examples/custom_rules.yml
+
+eecis_custom_rules:
+  - id: EE.1
+    title: Kernel log is readable by root only
+    kind: sysctl
+    key: kernel.dmesg_restrict
+    value: 1
+
+  - id: EE.2
+    title: sshd agent forwarding is off
+    kind: sshd
+    key: allowagentforwarding
+    value: "no"
+
+  - id: EE.3
+    title: tcpdump is not installed
+    kind: package
+    name: tcpdump
+    state: absent
+
+  - id: EE.4
+    title: /etc/motd is 644 root root
+    kind: file
+    path: /etc/motd
+    mode: "644"
+
+  # command rules are audit only: they report, they do not fix.
+  - id: EE.5
+    title: Journal is kept on disk
+    kind: command
+    argv: [systemd-analyze, cat-config, systemd/journald.conf]
+    expected: "(?m)^Storage=persistent$"
+
+# Switch one of them off the same way as a built-in rule.
+eecis_rule_EE_3: false

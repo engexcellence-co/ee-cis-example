@@ -1,0 +1,6 @@
+# Managed by ee-cis-example.
+{% for rule in __eecis_active | selectattr('kind', 'eq', 'module') %}
+# {{ rule.id }}
+install {{ rule.name }} /bin/false
+blacklist {{ rule.name }}
+{% endfor %}

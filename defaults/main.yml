@@ -1,0 +1,187 @@
+---
+# ee-cis-example settings. Everything a user is meant to change is in this
+# file. Nothing here needs editing in place: override any of it from
+# group_vars, host_vars, a vars file (-e @file.yml) or the command line.
+# examples/ has ready-made override files.
+
+# ---------------------------------------------------------------------------
+# How the run behaves
+# ---------------------------------------------------------------------------
+
+# audit      check every enabled rule and report. Changes nothing.
+# remediate  audit, fix what is enabled, audit again, report both scores.
+eecis_run_mode: audit
+
+# Fail the play when the final audit is below 100 percent. Useful in a
+# pipeline that must stop on drift.
+eecis_fail_on_noncompliant: false
+
+# JSON report written on the target.
+eecis_report_path: /var/log/ee-cis-example/report.json
+
+# The rules assume a Red Hat family host. Set false to try another.
+eecis_check_os: true
+
+# ---------------------------------------------------------------------------
+# Coarse switches
+# ---------------------------------------------------------------------------
+
+# A whole benchmark section off or on.
+eecis_section1: true   # Initial setup
+eecis_section2: true   # Services
+eecis_section3: true   # Network
+eecis_section4: true   # Host firewall
+eecis_section5: true   # Access control
+eecis_section6: true   # Logging and auditing
+eecis_section7: true   # System maintenance
+
+# Benchmark levels. Level 1 is the practical baseline. Level 2 is stricter
+# and more likely to get in the way of normal use.
+eecis_level_1: true
+eecis_level_2: true
+
+# A host that routes traffic (a router, a container or VM host) needs
+# forwarding and redirects. true leaves rules 3.3.1.1, 3.3.1.4 and 3.3.1.5 out.
+eecis_is_router: false
+
+# ---------------------------------------------------------------------------
+# One switch per rule
+# ---------------------------------------------------------------------------
+# false leaves the rule out of the audit, the fixes and the score. Record
+# the reason next to the override, because an auditor will ask.
+
+# Section 1: Initial setup
+eecis_rule_1_1_1_1: true          # L1  cramfs kernel module cannot be loaded
+eecis_rule_1_1_1_2: true          # L1  freevxfs kernel module cannot be loaded
+eecis_rule_1_1_1_3: true          # L1  hfs kernel module cannot be loaded
+eecis_rule_1_1_1_4: true          # L1  hfsplus kernel module cannot be loaded
+eecis_rule_1_1_1_5: true          # L1  jffs2 kernel module cannot be loaded
+eecis_rule_1_1_1_8: true          # L2  udf kernel module cannot be loaded
+eecis_rule_1_1_1_10: true         # L1  usb-storage kernel module cannot be loaded
+eecis_rule_1_3_1_5: true          # L2  SELinux mode is enforcing
+eecis_rule_1_5_3: true            # L1  fs.suid_dumpable is 0
+eecis_rule_1_5_6: true            # L1  kernel.randomize_va_space is 2
+eecis_rule_1_5_7: true            # L1  kernel.yama.ptrace_scope is restricted
+eecis_rule_1_5_9: true            # L1  systemd-coredump ProcessSizeMax is 0
+eecis_rule_1_5_10: true           # L1  systemd-coredump Storage is none
+eecis_rule_1_6_1: true            # L1  System crypto policy is not LEGACY
+eecis_rule_1_7_2: true            # L1  /etc/issue has no OS details
+eecis_rule_1_7_3: true            # L1  /etc/issue.net has no OS details
+eecis_rule_1_7_5: true            # L1  /etc/issue is 644 root root
+eecis_rule_1_7_6: true            # L1  /etc/issue.net is 644 root root
+
+# Section 2: Services
+eecis_rule_2_1_8: true            # L1  FTP server is not installed
+eecis_rule_2_1_15: true           # L1  telnet server is not installed
+eecis_rule_2_1_16: true           # L1  tftp server is not installed
+eecis_rule_2_2_3: true            # L1  telnet client is not installed
+eecis_rule_2_3_1: true            # L1  Time synchronisation is installed
+eecis_rule_2_4_1_2: true          # L1  /etc/crontab is 600 root root
+
+# Section 3: Network
+eecis_rule_3_2_1: true            # L1  dccp kernel module cannot be loaded
+eecis_rule_3_2_2: true            # L1  tipc kernel module cannot be loaded
+eecis_rule_3_2_3: true            # L1  rds kernel module cannot be loaded
+eecis_rule_3_2_4: true            # L1  sctp kernel module cannot be loaded
+eecis_rule_3_3_1_1: true          # L2  net.ipv4.ip_forward is 0
+eecis_rule_3_3_1_4: true          # L1  net.ipv4.conf.all.send_redirects is 0
+eecis_rule_3_3_1_5: true          # L1  net.ipv4.conf.default.send_redirects is 0
+eecis_rule_3_3_1_6: true          # L1  net.ipv4.icmp_ignore_bogus_error_responses is 1
+eecis_rule_3_3_1_7: true          # L1  net.ipv4.icmp_echo_ignore_broadcasts is 1
+eecis_rule_3_3_1_8: true          # L1  net.ipv4.conf.all.accept_redirects is 0
+eecis_rule_3_3_1_9: true          # L1  net.ipv4.conf.default.accept_redirects is 0
+eecis_rule_3_3_1_10: true         # L1  net.ipv4.conf.all.secure_redirects is 0
+eecis_rule_3_3_1_11: true         # L1  net.ipv4.conf.default.secure_redirects is 0
+eecis_rule_3_3_1_12: true         # L1  net.ipv4.conf.all.rp_filter is 1
+eecis_rule_3_3_1_13: true         # L1  net.ipv4.conf.default.rp_filter is 1
+eecis_rule_3_3_1_14: true         # L1  net.ipv4.conf.all.accept_source_route is 0
+eecis_rule_3_3_1_15: true         # L1  net.ipv4.conf.default.accept_source_route is 0
+eecis_rule_3_3_1_16: true         # L1  net.ipv4.conf.all.log_martians is 1
+eecis_rule_3_3_1_17: true         # L1  net.ipv4.conf.default.log_martians is 1
+eecis_rule_3_3_1_18: true         # L1  net.ipv4.tcp_syncookies is 1
+eecis_rule_3_3_2_3: true          # L1  net.ipv6.conf.all.accept_redirects is 0
+eecis_rule_3_3_2_4: true          # L1  net.ipv6.conf.default.accept_redirects is 0
+eecis_rule_3_3_2_7: true          # L1  net.ipv6.conf.all.accept_ra is 0
+eecis_rule_3_3_2_8: true          # L1  net.ipv6.conf.default.accept_ra is 0
+
+# Section 4: Host firewall
+eecis_rule_4_1_1: true            # L1  firewalld is installed
+eecis_rule_4_1_3: true            # L1  firewalld starts at boot
+
+# Section 5: Access control
+eecis_rule_5_1_1: true            # L1  /etc/ssh/sshd_config is 600 root root
+eecis_rule_5_1_9: true            # L1  sshd banner
+eecis_rule_5_1_10: true           # L1  sshd ClientAliveInterval and ClientAliveCountMax
+eecis_rule_5_1_13: true           # L1  sshd hostbasedauthentication
+eecis_rule_5_1_14: true           # L1  sshd ignorerhosts
+eecis_rule_5_1_15: true           # L1  sshd logingracetime
+eecis_rule_5_1_16: true           # L1  sshd loglevel
+eecis_rule_5_1_17: true           # L1  sshd maxauthtries
+eecis_rule_5_1_18: true           # L1  sshd maxstartups
+eecis_rule_5_1_19: true           # L1  sshd maxsessions
+eecis_rule_5_1_20: true           # L1  sshd permitemptypasswords
+eecis_rule_5_1_21: true           # L1  sshd permitrootlogin
+eecis_rule_5_1_22: true           # L1  sshd permituserenvironment
+eecis_rule_5_1_23: true           # L1  sshd usepam
+eecis_rule_5_2_1: true            # L1  sudo is installed
+eecis_rule_5_2_4: true            # L1  sudo runs commands in a pseudo terminal
+eecis_rule_5_2_5: true            # L1  sudo keeps its own log file
+eecis_rule_5_3_3_2_2: true        # L1  Minimum password length
+eecis_rule_5_4_1_1: true          # L1  Password expiry (PASS_MAX_DAYS)
+eecis_rule_5_4_1_2: true          # L2  Minimum days between password changes (PASS_MIN_DAYS)
+eecis_rule_5_4_1_3: true          # L1  Password expiry warning (PASS_WARN_AGE)
+
+# Section 6: Logging and auditing
+eecis_rule_6_2_1_1: true          # L2  auditd is installed
+eecis_rule_6_2_1_4: true          # L2  auditd starts at boot
+
+# Section 7: System maintenance
+eecis_rule_7_1_1: true            # L1  /etc/passwd is 644 root root
+eecis_rule_7_1_3: true            # L1  /etc/group is 644 root root
+eecis_rule_7_1_5: true            # L1  /etc/shadow is 0 root root
+eecis_rule_7_1_7: true            # L1  /etc/gshadow is 0 root root
+
+# ---------------------------------------------------------------------------
+# Values the rules use
+# ---------------------------------------------------------------------------
+
+# Section 1
+# 1.5.7  0 = any process may trace, 1 = only a parent may, 2 = admin only, 3 = nobody
+eecis_ptrace_scope: 1
+# 1.7.2, 1.7.3  Shown before login, locally and over SSH.
+eecis_banner_text: |
+  Authorized use only. Activity on this system is monitored and recorded.
+
+# Section 2
+# 2.3.1  Package that provides time synchronisation.
+eecis_time_sync_package: chrony
+
+# Section 5
+# 5.1.x  sshd. Values are compared with "sshd -T", so write them the way
+# sshd prints them.
+eecis_sshd_banner: /etc/issue.net
+eecis_sshd_clientaliveinterval: 15
+eecis_sshd_clientalivecountmax: 3
+eecis_sshd_logingracetime: 60
+eecis_sshd_loglevel: INFO
+eecis_sshd_maxauthtries: 4
+eecis_sshd_maxstartups: "10:30:60"
+eecis_sshd_maxsessions: 10
+# 5.2.5
+eecis_sudo_logfile: /var/log/sudo.log
+# 5.3.3.2.2  Shortest password allowed.
+eecis_pass_minlen: 14
+# 5.4.1.x  Defaults for new accounts in /etc/login.defs.
+eecis_pass_max_days: 365
+eecis_pass_min_days: 1
+eecis_pass_warn_age: 7
+
+# ---------------------------------------------------------------------------
+# Your own rules
+# ---------------------------------------------------------------------------
+# Add checks without touching the role. Each entry needs an id, a title and
+# a kind, plus what that kind needs (the table at the top of vars/main.yml).
+# The kinds module, sysctl, sshd, package, service and file are fixed
+# automatically in remediate mode. command and number are audit only.
+# An id of EE.1 gets the switch eecis_rule_EE_1. See examples/custom_rules.yml.
+eecis_custom_rules: []

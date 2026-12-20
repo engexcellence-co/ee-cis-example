@@ -1,0 +1,569 @@
+---
+# The rule catalog. Read this together with defaults/main.yml: every rule
+# here has a switch there (eecis_rule_<id>), and every value written as
+# "{{ eecis_... }}" is a setting there.
+#
+# Rule numbers follow the CIS Red Hat Enterprise Linux 9 Benchmark v3.0.0.
+# This is a sample of that benchmark, with simplified checks.
+#
+# kind      what is checked                          fixed automatically
+# module    kernel module cannot be loaded           yes
+# sysctl    kernel parameter value                   yes
+# sshd      effective sshd setting (sshd -T)         yes
+# package   installed or absent                      yes
+# service   starts at boot                           yes
+# file      mode, owner root, group root             yes
+# command   output matches a pattern                 only the built-in rules
+# number    a number in the output is <= or >= value only the built-in rules
+
+eecis_rules:
+  # ---- Section 1: Initial setup
+  - id: '1.1.1.1'
+    section: 1
+    level: 1
+    title: 'cramfs kernel module cannot be loaded'
+    kind: 'module'
+    name: 'cramfs'
+  - id: '1.1.1.2'
+    section: 1
+    level: 1
+    title: 'freevxfs kernel module cannot be loaded'
+    kind: 'module'
+    name: 'freevxfs'
+  - id: '1.1.1.3'
+    section: 1
+    level: 1
+    title: 'hfs kernel module cannot be loaded'
+    kind: 'module'
+    name: 'hfs'
+  - id: '1.1.1.4'
+    section: 1
+    level: 1
+    title: 'hfsplus kernel module cannot be loaded'
+    kind: 'module'
+    name: 'hfsplus'
+  - id: '1.1.1.5'
+    section: 1
+    level: 1
+    title: 'jffs2 kernel module cannot be loaded'
+    kind: 'module'
+    name: 'jffs2'
+  - id: '1.1.1.8'
+    section: 1
+    level: 2
+    title: 'udf kernel module cannot be loaded'
+    kind: 'module'
+    name: 'udf'
+  - id: '1.1.1.10'
+    section: 1
+    level: 1
+    title: 'usb-storage kernel module cannot be loaded'
+    kind: 'module'
+    name: 'usb-storage'
+  - id: '1.3.1.5'
+    section: 1
+    level: 2
+    title: 'SELinux mode is enforcing'
+    kind: 'command'
+    argv: ['getenforce']
+    expected: '^Enforcing$'
+  - id: '1.5.3'
+    section: 1
+    level: 1
+    title: 'fs.suid_dumpable is 0'
+    kind: 'sysctl'
+    key: 'fs.suid_dumpable'
+    value: 0
+  - id: '1.5.6'
+    section: 1
+    level: 1
+    title: 'kernel.randomize_va_space is 2'
+    kind: 'sysctl'
+    key: 'kernel.randomize_va_space'
+    value: 2
+  - id: '1.5.7'
+    section: 1
+    level: 1
+    title: 'kernel.yama.ptrace_scope is restricted'
+    kind: 'sysctl'
+    key: 'kernel.yama.ptrace_scope'
+    value: "{{ eecis_ptrace_scope }}"
+  - id: '1.5.9'
+    section: 1
+    level: 1
+    title: 'systemd-coredump ProcessSizeMax is 0'
+    kind: 'command'
+    argv: ['systemd-analyze', 'cat-config', 'systemd/coredump.conf']
+    expected: '(?m)^ProcessSizeMax=0$'
+  - id: '1.5.10'
+    section: 1
+    level: 1
+    title: 'systemd-coredump Storage is none'
+    kind: 'command'
+    argv: ['systemd-analyze', 'cat-config', 'systemd/coredump.conf']
+    expected: '(?m)^Storage=none$'
+  - id: '1.6.1'
+    section: 1
+    level: 1
+    title: 'System crypto policy is not LEGACY'
+    kind: 'command'
+    argv: ['update-crypto-policies', '--show']
+    expected: '^(?!LEGACY)\S+$'
+  - id: '1.7.2'
+    section: 1
+    level: 1
+    title: '/etc/issue has no OS details'
+    kind: 'command'
+    argv: ['grep', '-Ec', '\\[mrsv]', '/etc/issue']
+    expected: '^0$'
+  - id: '1.7.3'
+    section: 1
+    level: 1
+    title: '/etc/issue.net has no OS details'
+    kind: 'command'
+    argv: ['grep', '-Ec', '\\[mrsv]', '/etc/issue.net']
+    expected: '^0$'
+  - id: '1.7.5'
+    section: 1
+    level: 1
+    title: '/etc/issue is 644 root root'
+    kind: 'file'
+    path: '/etc/issue'
+    mode: '644'
+  - id: '1.7.6'
+    section: 1
+    level: 1
+    title: '/etc/issue.net is 644 root root'
+    kind: 'file'
+    path: '/etc/issue.net'
+    mode: '644'
+  # ---- Section 2: Services
+  - id: '2.1.8'
+    section: 2
+    level: 1
+    title: 'FTP server is not installed'
+    kind: 'package'
+    name: 'vsftpd'
+    state: 'absent'
+  - id: '2.1.15'
+    section: 2
+    level: 1
+    title: 'telnet server is not installed'
+    kind: 'package'
+    name: 'telnet-server'
+    state: 'absent'
+  - id: '2.1.16'
+    section: 2
+    level: 1
+    title: 'tftp server is not installed'
+    kind: 'package'
+    name: 'tftp-server'
+    state: 'absent'
+  - id: '2.2.3'
+    section: 2
+    level: 1
+    title: 'telnet client is not installed'
+    kind: 'package'
+    name: 'telnet'
+    state: 'absent'
+  - id: '2.3.1'
+    section: 2
+    level: 1
+    title: 'Time synchronisation is installed'
+    kind: 'package'
+    name: "{{ eecis_time_sync_package }}"
+    state: 'present'
+  - id: '2.4.1.2'
+    section: 2
+    level: 1
+    title: '/etc/crontab is 600 root root'
+    kind: 'file'
+    path: '/etc/crontab'
+    mode: '600'
+  # ---- Section 3: Network
+  - id: '3.2.1'
+    section: 3
+    level: 1
+    title: 'dccp kernel module cannot be loaded'
+    kind: 'module'
+    name: 'dccp'
+  - id: '3.2.2'
+    section: 3
+    level: 1
+    title: 'tipc kernel module cannot be loaded'
+    kind: 'module'
+    name: 'tipc'
+  - id: '3.2.3'
+    section: 3
+    level: 1
+    title: 'rds kernel module cannot be loaded'
+    kind: 'module'
+    name: 'rds'
+  - id: '3.2.4'
+    section: 3
+    level: 1
+    title: 'sctp kernel module cannot be loaded'
+    kind: 'module'
+    name: 'sctp'
+  - id: '3.3.1.1'
+    section: 3
+    level: 2
+    title: 'net.ipv4.ip_forward is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.ip_forward'
+    value: 0
+    router_exempt: true
+  - id: '3.3.1.4'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.all.send_redirects is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.all.send_redirects'
+    value: 0
+    router_exempt: true
+  - id: '3.3.1.5'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.default.send_redirects is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.default.send_redirects'
+    value: 0
+    router_exempt: true
+  - id: '3.3.1.6'
+    section: 3
+    level: 1
+    title: 'net.ipv4.icmp_ignore_bogus_error_responses is 1'
+    kind: 'sysctl'
+    key: 'net.ipv4.icmp_ignore_bogus_error_responses'
+    value: 1
+  - id: '3.3.1.7'
+    section: 3
+    level: 1
+    title: 'net.ipv4.icmp_echo_ignore_broadcasts is 1'
+    kind: 'sysctl'
+    key: 'net.ipv4.icmp_echo_ignore_broadcasts'
+    value: 1
+  - id: '3.3.1.8'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.all.accept_redirects is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.all.accept_redirects'
+    value: 0
+  - id: '3.3.1.9'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.default.accept_redirects is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.default.accept_redirects'
+    value: 0
+  - id: '3.3.1.10'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.all.secure_redirects is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.all.secure_redirects'
+    value: 0
+  - id: '3.3.1.11'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.default.secure_redirects is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.default.secure_redirects'
+    value: 0
+  - id: '3.3.1.12'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.all.rp_filter is 1'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.all.rp_filter'
+    value: 1
+  - id: '3.3.1.13'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.default.rp_filter is 1'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.default.rp_filter'
+    value: 1
+  - id: '3.3.1.14'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.all.accept_source_route is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.all.accept_source_route'
+    value: 0
+  - id: '3.3.1.15'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.default.accept_source_route is 0'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.default.accept_source_route'
+    value: 0
+  - id: '3.3.1.16'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.all.log_martians is 1'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.all.log_martians'
+    value: 1
+  - id: '3.3.1.17'
+    section: 3
+    level: 1
+    title: 'net.ipv4.conf.default.log_martians is 1'
+    kind: 'sysctl'
+    key: 'net.ipv4.conf.default.log_martians'
+    value: 1
+  - id: '3.3.1.18'
+    section: 3
+    level: 1
+    title: 'net.ipv4.tcp_syncookies is 1'
+    kind: 'sysctl'
+    key: 'net.ipv4.tcp_syncookies'
+    value: 1
+  - id: '3.3.2.3'
+    section: 3
+    level: 1
+    title: 'net.ipv6.conf.all.accept_redirects is 0'
+    kind: 'sysctl'
+    key: 'net.ipv6.conf.all.accept_redirects'
+    value: 0
+  - id: '3.3.2.4'
+    section: 3
+    level: 1
+    title: 'net.ipv6.conf.default.accept_redirects is 0'
+    kind: 'sysctl'
+    key: 'net.ipv6.conf.default.accept_redirects'
+    value: 0
+  - id: '3.3.2.7'
+    section: 3
+    level: 1
+    title: 'net.ipv6.conf.all.accept_ra is 0'
+    kind: 'sysctl'
+    key: 'net.ipv6.conf.all.accept_ra'
+    value: 0
+  - id: '3.3.2.8'
+    section: 3
+    level: 1
+    title: 'net.ipv6.conf.default.accept_ra is 0'
+    kind: 'sysctl'
+    key: 'net.ipv6.conf.default.accept_ra'
+    value: 0
+  # ---- Section 4: Host firewall
+  - id: '4.1.1'
+    section: 4
+    level: 1
+    title: 'firewalld is installed'
+    kind: 'package'
+    name: 'firewalld'
+    state: 'present'
+  - id: '4.1.3'
+    section: 4
+    level: 1
+    title: 'firewalld starts at boot'
+    kind: 'service'
+    name: 'firewalld'
+  # ---- Section 5: Access control
+  - id: '5.1.1'
+    section: 5
+    level: 1
+    title: '/etc/ssh/sshd_config is 600 root root'
+    kind: 'file'
+    path: '/etc/ssh/sshd_config'
+    mode: '600'
+  - id: '5.1.9'
+    section: 5
+    level: 1
+    title: 'sshd banner'
+    kind: 'sshd'
+    key: 'banner'
+    value: "{{ eecis_sshd_banner }}"
+  - id: '5.1.10'
+    section: 5
+    level: 1
+    title: 'sshd clientaliveinterval'
+    kind: 'sshd'
+    key: 'clientaliveinterval'
+    value: "{{ eecis_sshd_clientaliveinterval }}"
+  - id: '5.1.10'
+    section: 5
+    level: 1
+    title: 'sshd clientalivecountmax'
+    kind: 'sshd'
+    key: 'clientalivecountmax'
+    value: "{{ eecis_sshd_clientalivecountmax }}"
+  - id: '5.1.13'
+    section: 5
+    level: 1
+    title: 'sshd hostbasedauthentication'
+    kind: 'sshd'
+    key: 'hostbasedauthentication'
+    value: 'no'
+  - id: '5.1.14'
+    section: 5
+    level: 1
+    title: 'sshd ignorerhosts'
+    kind: 'sshd'
+    key: 'ignorerhosts'
+    value: 'yes'
+  - id: '5.1.15'
+    section: 5
+    level: 1
+    title: 'sshd logingracetime'
+    kind: 'sshd'
+    key: 'logingracetime'
+    value: "{{ eecis_sshd_logingracetime }}"
+  - id: '5.1.16'
+    section: 5
+    level: 1
+    title: 'sshd loglevel'
+    kind: 'sshd'
+    key: 'loglevel'
+    value: "{{ eecis_sshd_loglevel }}"
+  - id: '5.1.17'
+    section: 5
+    level: 1
+    title: 'sshd maxauthtries'
+    kind: 'sshd'
+    key: 'maxauthtries'
+    value: "{{ eecis_sshd_maxauthtries }}"
+  - id: '5.1.18'
+    section: 5
+    level: 1
+    title: 'sshd maxstartups'
+    kind: 'sshd'
+    key: 'maxstartups'
+    value: "{{ eecis_sshd_maxstartups }}"
+  - id: '5.1.19'
+    section: 5
+    level: 1
+    title: 'sshd maxsessions'
+    kind: 'sshd'
+    key: 'maxsessions'
+    value: "{{ eecis_sshd_maxsessions }}"
+  - id: '5.1.20'
+    section: 5
+    level: 1
+    title: 'sshd permitemptypasswords'
+    kind: 'sshd'
+    key: 'permitemptypasswords'
+    value: 'no'
+  - id: '5.1.21'
+    section: 5
+    level: 1
+    title: 'sshd permitrootlogin'
+    kind: 'sshd'
+    key: 'permitrootlogin'
+    value: 'no'
+  - id: '5.1.22'
+    section: 5
+    level: 1
+    title: 'sshd permituserenvironment'
+    kind: 'sshd'
+    key: 'permituserenvironment'
+    value: 'no'
+  - id: '5.1.23'
+    section: 5
+    level: 1
+    title: 'sshd usepam'
+    kind: 'sshd'
+    key: 'usepam'
+    value: 'yes'
+  - id: '5.2.1'
+    section: 5
+    level: 1
+    title: 'sudo is installed'
+    kind: 'package'
+    name: 'sudo'
+    state: 'present'
+  - id: '5.2.4'
+    section: 5
+    level: 1
+    title: 'sudo runs commands in a pseudo terminal'
+    kind: 'command'
+    argv: ['grep', '-Ehrs', '^\s*Defaults\s+(.*,\s*)?use_pty', '/etc/sudoers', '/etc/sudoers.d']
+    expected: 'use_pty'
+  - id: '5.2.5'
+    section: 5
+    level: 1
+    title: 'sudo keeps its own log file'
+    kind: 'command'
+    argv: ['grep', '-Ehrs', '^\s*Defaults\s+(.*,\s*)?logfile\s*=', '/etc/sudoers', '/etc/sudoers.d']
+    expected: 'logfile\s*='
+  - id: '5.3.3.2.2'
+    section: 5
+    level: 1
+    title: 'Minimum password length'
+    kind: 'number'
+    argv: ['grep', '-Ehrs', '^\s*minlen\s*=', '/etc/security/pwquality.conf', '/etc/security/pwquality.conf.d']
+    op: 'ge'
+    value: "{{ eecis_pass_minlen }}"
+  - id: '5.4.1.1'
+    section: 5
+    level: 1
+    title: 'Password expiry (PASS_MAX_DAYS)'
+    kind: 'number'
+    argv: ['grep', '-E', '^\s*PASS_MAX_DAYS\s', '/etc/login.defs']
+    op: 'le'
+    value: "{{ eecis_pass_max_days }}"
+    logindef: 'PASS_MAX_DAYS'
+  - id: '5.4.1.2'
+    section: 5
+    level: 2
+    title: 'Minimum days between password changes (PASS_MIN_DAYS)'
+    kind: 'number'
+    argv: ['grep', '-E', '^\s*PASS_MIN_DAYS\s', '/etc/login.defs']
+    op: 'ge'
+    value: "{{ eecis_pass_min_days }}"
+    logindef: 'PASS_MIN_DAYS'
+  - id: '5.4.1.3'
+    section: 5
+    level: 1
+    title: 'Password expiry warning (PASS_WARN_AGE)'
+    kind: 'number'
+    argv: ['grep', '-E', '^\s*PASS_WARN_AGE\s', '/etc/login.defs']
+    op: 'ge'
+    value: "{{ eecis_pass_warn_age }}"
+    logindef: 'PASS_WARN_AGE'
+  # ---- Section 6: Logging and auditing
+  - id: '6.2.1.1'
+    section: 6
+    level: 2
+    title: 'auditd is installed'
+    kind: 'package'
+    name: 'audit'
+    state: 'present'
+  - id: '6.2.1.4'
+    section: 6
+    level: 2
+    title: 'auditd starts at boot'
+    kind: 'service'
+    name: 'auditd'
+  # ---- Section 7: System maintenance
+  - id: '7.1.1'
+    section: 7
+    level: 1
+    title: '/etc/passwd is 644 root root'
+    kind: 'file'
+    path: '/etc/passwd'
+    mode: '644'
+  - id: '7.1.3'
+    section: 7
+    level: 1
+    title: '/etc/group is 644 root root'
+    kind: 'file'
+    path: '/etc/group'
+    mode: '644'
+  - id: '7.1.5'
+    section: 7
+    level: 1
+    title: '/etc/shadow is 0 root root'
+    kind: 'file'
+    path: '/etc/shadow'
+    mode: '0'
+  - id: '7.1.7'
+    section: 7
+    level: 1
+    title: '/etc/gshadow is 0 root root'
+    kind: 'file'
+    path: '/etc/gshadow'
+    mode: '0'

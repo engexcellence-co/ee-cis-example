@@ -1,0 +1,5 @@
+---
+# The practical baseline: leave the stricter level 2 rules out.
+#
+#   ansible-playbook -i inventory site.yml -e @examples/level1_only.yml
+eecis_level_2: false

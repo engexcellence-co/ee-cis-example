@@ -1,0 +1,89 @@
+---
+# One read-only command per active rule, then one score per rule. Nothing
+# here changes the host, and it all runs under --check as well.
+
+- name: "AUDIT | Run each rule's check ({{ __eecis_phase }})"
+  ansible.builtin.command:
+    argv: "{{ __eecis_argv[item.kind] }}"
+  vars:
+    __eecis_argv:
+      module: [modprobe, -n, -v, "{{ item.name | default('') }}"]
+      sysctl: [sysctl, -n, "{{ item.key | default('') }}"]
+      sshd: [sshd, -T]
+      package: [rpm, -q, "{{ item.name | default('') }}"]
+      service: [systemctl, is-enabled, "{{ item.name | default('') }}"]
+      file: [stat, -c, "%a %U %G", "{{ item.path | default('') }}"]
+      command: "{{ item.argv | default(['true']) }}"
+      number: "{{ item.argv | default(['true']) }}"
+  loop: "{{ __eecis_active }}"
+  loop_control:
+    label: "{{ item.id }} | {{ item.title }}"
+  register: __eecis_probe
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: "AUDIT | Start the result list ({{ __eecis_phase }})"
+  ansible.builtin.set_fact:
+    __eecis_results: []
+
+- name: "AUDIT | Score each rule ({{ __eecis_phase }})"
+  ansible.builtin.set_fact:
+    __eecis_results: "{{ __eecis_results + [__eecis_entry] }}"
+  vars:
+    __eecis_rule: "{{ item.item }}"
+    __eecis_out: "{{ item.stdout | default('') | trim }}"
+    __eecis_all: "{{ __eecis_out ~ ' ' ~ (item.stderr | default('')) }}"
+    __eecis_sshd_value: >-
+      {{ __eecis_out | regex_search('(?im)^' ~ (__eecis_rule.key | default('-')) ~ ' (.*)$', '\1')
+         | default([''], true) | first }}
+    __eecis_number: "{{ __eecis_out | regex_findall('-?[0-9]+') | last | default('') }}"
+    __eecis_op: "{{ __eecis_rule.op | default('ge') }}"
+    __eecis_actual:
+      module: >-
+        {{ 'blocked' if __eecis_all is search('install /bin/(false|true)')
+           else ('not present' if __eecis_all is search('not found') else 'loadable') }}
+      sysctl: "{{ __eecis_out if item.rc == 0 else 'unavailable' }}"
+      sshd: "{{ __eecis_sshd_value | default('not set', true) }}"
+      package: "{{ 'present' if item.rc == 0 else 'absent' }}"
+      service: "{{ __eecis_out | default('unknown', true) }}"
+      file: "{{ __eecis_out if item.rc == 0 else 'absent' }}"
+      command: "{{ __eecis_out | default('no output', true) }}"
+      number: "{{ __eecis_number | string | default('not set', true) }}"
+    __eecis_expected:
+      module: blocked
+      sysctl: "{{ __eecis_rule.value | default('') | string }}"
+      sshd: "{{ __eecis_rule.value | default('') | string }}"
+      package: "{{ __eecis_rule.state | default('present') }}"
+      service: enabled
+      file: "{{ __eecis_rule.mode | default('') }} root root"
+      command: "{{ __eecis_rule.expected | default('') }}"
+      number: "{{ ('at least ' if __eecis_op == 'ge' else 'at most ') ~ (__eecis_rule.value | default(0)) }}"
+    __eecis_ok:
+      module: "{{ __eecis_actual.module in ['blocked', 'not present'] }}"
+      sysctl: "{{ __eecis_actual.sysctl == __eecis_expected.sysctl }}"
+      sshd: "{{ (__eecis_actual.sshd | lower) == (__eecis_expected.sshd | lower) }}"
+      package: "{{ __eecis_actual.package == __eecis_expected.package }}"
+      service: "{{ __eecis_actual.service == 'enabled' }}"
+      # A file that does not exist has nothing to protect.
+      file: "{{ __eecis_actual.file in [__eecis_expected.file, 'absent'] }}"
+      command: "{{ __eecis_out is search(__eecis_rule.expected | default('^$')) }}"
+      number: >-
+        {{ (__eecis_number | string | length > 0)
+           and (((__eecis_number | int) >= (__eecis_rule.value | default(0) | int)) if __eecis_op == 'ge'
+                else ((__eecis_number | int) <= (__eecis_rule.value | default(0) | int))) }}
+    __eecis_entry:
+      id: "{{ __eecis_rule.id }}"
+      level: "{{ __eecis_rule.level | default('custom') }}"
+      title: "{{ __eecis_rule.title }}"
+      kind: "{{ __eecis_rule.kind }}"
+      expected: "{{ __eecis_expected[__eecis_rule.kind] }}"
+      actual: "{{ __eecis_actual[__eecis_rule.kind] }}"
+      ok: "{{ __eecis_ok[__eecis_rule.kind] | bool }}"
+  loop: "{{ __eecis_probe.results }}"
+  loop_control:
+    label: "{{ item.item.id }} | {{ item.item.title }}"
+
+- name: "AUDIT | Keep the results ({{ __eecis_phase }})"
+  ansible.builtin.set_fact:
+    __eecis_audits: "{{ __eecis_audits | default({}) | combine({__eecis_phase: __eecis_results}) }}"

@@ -1,0 +1,72 @@
+---
+- name: PRELIM | Check the settings
+  ansible.builtin.assert:
+    that:
+      - eecis_run_mode in ['audit', 'remediate']
+      - eecis_custom_rules | rejectattr('id', 'defined') | list | length == 0
+      - eecis_custom_rules | rejectattr('title', 'defined') | list | length == 0
+      - eecis_custom_rules | rejectattr('kind', 'defined') | list | length == 0
+      - eecis_custom_rules | map(attribute='kind') | difference(__eecis_kinds) | length == 0
+    fail_msg: >-
+      eecis_run_mode must be audit or remediate, and every entry in
+      eecis_custom_rules needs an id, a title and a kind from
+      {{ __eecis_kinds | join(', ') }}.
+    quiet: true
+  vars:
+    __eecis_kinds: [module, sysctl, sshd, package, service, file, command, number]
+
+- name: PRELIM | Check the operating system family
+  when: eecis_check_os | bool
+  block:
+    - name: PRELIM | Read the operating system family
+      ansible.builtin.setup:
+        gather_subset:
+          - "!all"
+          - "!min"
+          - distribution
+
+    - name: PRELIM | Stop on an unsupported family
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == 'RedHat'
+        fail_msg: >-
+          ee-cis-example is written for Red Hat family hosts, and this one
+          reports {{ ansible_facts.os_family | default('unknown') }}.
+        quiet: true
+
+# A rule is active when its section, its level and its own switch are all
+# on. The switches are read by name, so a switch for a custom rule works
+# the same way as a built-in one.
+- name: PRELIM | Work out which rules are switched on
+  ansible.builtin.set_fact:
+    __eecis_active: >-
+      {{ ((__eecis_builtin
+           | selectattr('section', 'in', __eecis_sections_on)
+           | selectattr('level', 'in', __eecis_levels_on)
+           | list)
+          + eecis_custom_rules)
+         | rejectattr('id', 'in', __eecis_off) | list }}
+  vars:
+    __eecis_sections_on: >-
+      {{ ([1] if eecis_section1 | bool else []) + ([2] if eecis_section2 | bool else [])
+         + ([3] if eecis_section3 | bool else []) + ([4] if eecis_section4 | bool else [])
+         + ([5] if eecis_section5 | bool else []) + ([6] if eecis_section6 | bool else [])
+         + ([7] if eecis_section7 | bool else []) }}
+    __eecis_levels_on: >-
+      {{ ([1] if eecis_level_1 | bool else []) + ([2] if eecis_level_2 | bool else []) }}
+    __eecis_builtin: >-
+      {{ (eecis_rules | rejectattr('router_exempt', 'defined') | list)
+         if eecis_is_router | bool else eecis_rules }}
+    __eecis_switch_names: "{{ query('ansible.builtin.varnames', '^eecis_rule_.+') }}"
+    __eecis_switch_values: "{{ query('ansible.builtin.vars', *__eecis_switch_names) }}"
+    __eecis_off: >-
+      {{ dict(__eecis_switch_names | zip(__eecis_switch_values)) | dict2items
+         | rejectattr('value', 'ansible.builtin.truthy', convert_bool=true)
+         | map(attribute='key') | map('regex_replace', '^eecis_rule_', '')
+         | map('replace', '_', '.') | list }}
+
+- name: PRELIM | Rules in this run
+  ansible.builtin.debug:
+    msg: >-
+      {{ __eecis_active | length }} of {{ (eecis_rules + eecis_custom_rules) | length }}
+      rules are active, mode is {{ eecis_run_mode }}.

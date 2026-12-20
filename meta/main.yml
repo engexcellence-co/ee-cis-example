@@ -1,0 +1,22 @@
+---
+galaxy_info:
+  role_name: ee_cis_example
+  namespace: engexcellence
+  author: Engineering Excellence
+  description: Sample CIS-style baseline for Red Hat family servers, driven by defaults, with audit and remediate modes
+  license: proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Fedora
+      versions:
+        - all
+    - name: EL
+      versions:
+        - "9"
+  galaxy_tags:
+    - cis
+    - hardening
+    - security
+    - compliance
+
+dependencies: []

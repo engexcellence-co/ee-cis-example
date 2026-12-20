@@ -1,0 +1,10 @@
+---
+profile: production
+exclude_paths:
+  - .github/
+skip_list:
+  # The repo root is the role, so the role name comes from the folder it
+  # was cloned into. Variables use the fixed prefix eecis_ instead.
+  - var-naming[no-role-prefix]
+  # The role is referenced as the playbook directory, as in site.yml.
+  - role-name[path]

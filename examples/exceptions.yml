@@ -1,0 +1,21 @@
+---
+# Exceptions for one kind of host. Each rule that is switched off carries
+# its reason, so the file doubles as the exception record.
+#
+#   ansible-playbook -i inventory site.yml -e @examples/exceptions.yml
+#
+# In a real project this lives in group_vars/<group>.yml, not on the
+# command line.
+
+# This host runs containers, so it has to forward packets.
+eecis_is_router: true
+
+# Backups are written to a USB disk every night.
+eecis_rule_1_1_1_10: false
+
+# The legacy backup agent logs in as root with a key. Ticket OPS-123,
+# review by 2027-06-30.
+eecis_rule_5_1_21: false
+
+# Nothing on this host is in scope for section 6 yet.
+eecis_section6: false

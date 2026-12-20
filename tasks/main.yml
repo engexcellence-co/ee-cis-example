@@ -1,0 +1,32 @@
+---
+- name: PRELIM | Checks and rule selection
+  ansible.builtin.import_tasks: prelim.yml
+  tags: [always]
+
+- name: AUDIT | Before any change
+  ansible.builtin.include_tasks: audit.yml
+  vars:
+    __eecis_phase: before
+  tags: [always]
+
+- name: PATCH | Fix what is enabled
+  when: eecis_run_mode == 'remediate'
+  tags: [patch]
+  block:
+    - name: PATCH | Apply the fixes
+      ansible.builtin.include_tasks:
+        file: remediate.yml
+        apply:
+          tags: [patch]
+
+    - name: PATCH | Run handlers before the second audit
+      ansible.builtin.meta: flush_handlers
+
+    - name: AUDIT | After the fixes
+      ansible.builtin.include_tasks: audit.yml
+      vars:
+        __eecis_phase: after
+
+- name: REPORT | Scores and failing rules
+  ansible.builtin.include_tasks: report.yml
+  tags: [always]

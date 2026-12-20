@@ -1,0 +1,74 @@
+---
+- name: REPORT | Work out the scores
+  ansible.builtin.set_fact:
+    eecis_report:
+      host: "{{ inventory_hostname }}"
+      mode: "{{ eecis_run_mode }}"
+      rules_active: "{{ __eecis_final | length }}"
+      rules_total: "{{ (eecis_rules + eecis_custom_rules) | length }}"
+      before: "{{ __eecis_before }}"
+      after: "{{ __eecis_after }}"
+      failed: "{{ __eecis_final | rejectattr('ok') | list }}"
+      results: "{{ __eecis_final }}"
+  vars:
+    __eecis_final: "{{ __eecis_audits.after | default(__eecis_audits.before) }}"
+    __eecis_before:
+      passed: "{{ __eecis_audits.before | selectattr('ok') | list | length }}"
+      percent: "{{ (100 * (__eecis_audits.before | selectattr('ok') | list | length) / ([__eecis_audits.before | length, 1] | max)) | round(1) }}"
+    __eecis_after:
+      passed: "{{ __eecis_final | selectattr('ok') | list | length }}"
+      percent: "{{ (100 * (__eecis_final | selectattr('ok') | list | length) / ([__eecis_final | length, 1] | max)) | round(1) }}"
+
+- name: REPORT | Create the report directory
+  ansible.builtin.file:
+    path: "{{ eecis_report_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: REPORT | Write the JSON report
+  ansible.builtin.copy:
+    content: "{{ eecis_report | to_nice_json }}\n"
+    dest: "{{ eecis_report_path }}"
+    owner: root
+    group: root
+    mode: "0640"
+
+- name: REPORT | Score
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}: {{ __eecis_line }}"
+  vars:
+    __eecis_n: "{{ eecis_report.rules_active }}"
+    __eecis_line: >-
+      {{ ('before ' ~ eecis_report.before.passed ~ '/' ~ __eecis_n ~ ' (' ~ eecis_report.before.percent ~ '%), after '
+          ~ eecis_report.after.passed ~ '/' ~ __eecis_n ~ ' (' ~ eecis_report.after.percent ~ '%)')
+         if eecis_run_mode == 'remediate'
+         else (eecis_report.after.passed ~ '/' ~ __eecis_n ~ ' rules pass (' ~ eecis_report.after.percent ~ '%)') }}
+
+- name: REPORT | Rules that still fail (id, rule, expected, found)
+  ansible.builtin.debug:
+    msg: "{{ __eecis_lines }}"
+  vars:
+    __eecis_lines: >-
+      {{ eecis_report.failed | map(attribute='id')
+         | zip(eecis_report.failed | map(attribute='title'),
+               eecis_report.failed | map(attribute='expected'),
+               eecis_report.failed | map(attribute='actual'))
+         | map('join', ' | ') | list }}
+  when: eecis_report.failed | length > 0
+
+- name: REPORT | Hand the scores to the controller
+  ansible.builtin.set_stats:
+    data:
+      eecis_before_percent: "{{ eecis_report.before.percent }}"
+      eecis_after_percent: "{{ eecis_report.after.percent }}"
+      eecis_failed_rules: "{{ eecis_report.failed | map(attribute='id') | list }}"
+    per_host: true
+
+- name: REPORT | Fail when not fully compliant
+  ansible.builtin.fail:
+    msg: "{{ eecis_report.failed | length }} rules still fail on {{ inventory_hostname }}."
+  when:
+    - eecis_fail_on_noncompliant | bool
+    - eecis_report.failed | length > 0

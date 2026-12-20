@@ -1,0 +1,14 @@
+---
+# Same rules, tighter numbers. Nothing in the role changes: the rules read
+# these values.
+#
+#   ansible-playbook -i inventory site.yml -e @examples/stricter_values.yml
+
+eecis_sshd_maxauthtries: 3
+eecis_sshd_logingracetime: 30
+eecis_sshd_clientaliveinterval: 10
+eecis_pass_minlen: 16
+eecis_pass_max_days: 90
+eecis_ptrace_scope: 2
+eecis_banner_text: |
+  Example Corp systems. Authorized users only. Sessions are recorded.

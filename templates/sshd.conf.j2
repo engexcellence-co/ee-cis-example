@@ -1,0 +1,5 @@
+# Managed by ee-cis-example.
+{% for rule in __eecis_active | selectattr('kind', 'eq', 'sshd') %}
+# {{ rule.id }}
+{{ rule.key }} {{ rule.value }}
+{% endfor %}

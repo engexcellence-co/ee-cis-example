@@ -1,0 +1,29 @@
+---
+# Audit or harden hosts with this role.
+#
+#   ansible-playbook -i inventory site.yml                              audit
+#   ansible-playbook -i inventory site.yml -e eecis_run_mode=remediate  fix, then audit again
+#   ansible-playbook -i inventory site.yml -e @examples/exceptions.yml  with overrides
+#
+# For one host without an inventory, give its address:
+#
+#   ansible-playbook site.yml -e cis_target=192.0.2.10 -u admin -k -K
+
+- name: Pick the target
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Add the host given as cis_target
+      ansible.builtin.add_host:
+        name: "{{ cis_target }}"
+        groups: cis_targets
+      changed_when: false
+      when: cis_target | default('') | length > 0
+
+- name: Apply the EE CIS example
+  hosts: "{{ 'cis_targets' if cis_target | default('') | length > 0 else (target_hosts | default('all')) }}"
+  become: true
+  gather_facts: false
+  roles:
+    - role: "{{ playbook_dir }}"
